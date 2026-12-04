@@ -1,0 +1,8 @@
+[
+  "--no-first-run",
+  "--no-default-browser-check",
+  "--disable-quic",
+  "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+  "--proxy-server=socks5://127.0.0.1:17897",
+  "--host-resolver-rules=EXCLUDE localhost, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"
+]

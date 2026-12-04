@@ -1,0 +1,29 @@
+# Clash Verge Rev → 活动订阅 → 编辑节点 → 高级。只把两项追加到已有 append。
+# 本地填写；请勿在 Git 仓库内保存填好的副本。端口 0 故意不可用。
+prepend: []
+append:
+  - name: RR-FRONT
+    type: vless
+    server: front.example.invalid
+    port: 0
+    uuid: "REPLACE_WITH_CLIENT_UUID"
+    network: tcp
+    tls: true
+    flow: xtls-rprx-vision
+    servername: "REPLACE_WITH_REALITY_SNI"
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: "REPLACE_WITH_SERVER_PUBLIC_KEY"
+      short-id: "REPLACE_WITH_SHORT_ID"
+      # 服务端需要时才启用，见网络章的握手排错。
+      # support-x25519mlkem768: true
+  - name: RR-HOME
+    type: socks5
+    server: home.example.invalid
+    port: 0
+    username: "REPLACE_WITH_SOCKS_USERNAME"
+    password: "REPLACE_WITH_SOCKS_PASSWORD"
+    udp: false
+    dialer-proxy: RR-FRONT
+    # 供应商提供 SOCKS over TLS 时，按其说明设置 tls、sni 和正确端口。
+delete: []

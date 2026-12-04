@@ -1,0 +1,24 @@
+# 可选。活动订阅 → 编辑规则 → 高级。保留用户原有阻断规则的优先级。
+# 来自案例当时的路由清单。它不证明域名的归属，也不覆盖未来依赖。
+prepend:
+  - DOMAIN-SUFFIX,ant.dev,RR-GATE
+  - DOMAIN-SUFFIX,anthropic.com,RR-GATE
+  - DOMAIN-SUFFIX,anthropic.team,RR-GATE
+  - DOMAIN-SUFFIX,antspace.dev,RR-GATE
+  - DOMAIN-SUFFIX,chatbotclaude.com,RR-GATE
+  - DOMAIN-SUFFIX,clau.de,RR-GATE
+  - DOMAIN-SUFFIX,claude.ai,RR-GATE
+  - DOMAIN-SUFFIX,claude.app,RR-GATE
+  - DOMAIN-SUFFIX,claude.com,RR-GATE
+  - DOMAIN-SUFFIX,claude.dev,RR-GATE
+  - DOMAIN-SUFFIX,claude.new,RR-GATE
+  - DOMAIN-SUFFIX,claude.site,RR-GATE
+  - DOMAIN-SUFFIX,claudeacademy.com,RR-GATE
+  - DOMAIN-SUFFIX,claudemcpclient.com,RR-GATE
+  - DOMAIN-SUFFIX,claudemcpcontent.com,RR-GATE
+  - DOMAIN-SUFFIX,claudepages.dev,RR-GATE
+  - DOMAIN-SUFFIX,claudestudio.com,RR-GATE
+  - DOMAIN-SUFFIX,claudeusercontent.com,RR-GATE
+  - DOMAIN-SUFFIX,servd-anthropic-website.b-cdn.net,RR-GATE
+append: []
+delete: []

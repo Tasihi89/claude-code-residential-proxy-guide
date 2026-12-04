@@ -1,0 +1,13 @@
+# 订阅级「扩展覆写配置」。已有 listeners 时，在原列表中追加以下项目。
+# 17898 仅用于 Ego。不使用该应用可以省略该项。
+listeners:
+  - name: rr-cli-browser
+    type: mixed
+    listen: 127.0.0.1
+    port: 17897
+    proxy: RR-GATE
+  - name: rr-ego
+    type: mixed
+    listen: 127.0.0.1
+    port: 17898
+    proxy: RR-GATE

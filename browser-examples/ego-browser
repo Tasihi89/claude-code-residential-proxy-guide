@@ -1,0 +1,139 @@
+#!/usr/bin/python3
+"""Add the local Ego network prelude to the vendor's nodejs evaluations."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import uuid
+
+vendor = str(Path.home() / ".local/share/ego/active_version_dir/Helpers/ego-browser")
+if not os.access(vendor, os.X_OK):
+    raise SystemExit("找不到已核对的 Ego 原厂 CLI。请检查当前版本的路径。")
+module = json.dumps(Path(__file__).resolve().with_name("ego-network.mjs").as_uri())
+args = list(sys.argv[1:])
+session_prelude = "await import(" + module + ");\n"
+has_session = any(s == "--session" or s.startswith("--session=") for s in args)
+# Embedded Ego can finish forwarding console output while unref'd fetch I/O is
+# still pending. Keep this evaluation referenced until ESM disposal, even on throw.
+symbol = "__egoEvaluation_" + uuid.uuid4().hex
+ordinary_prelude = ("import " + module + ";\n"
+                    + 'import {setInterval as ' + symbol + 'Timer} from "node:timers";\n'
+                    + "using " + symbol + " = " + symbol + "Timer(() => {}, 60000);\n")
+prelude = session_prelude if has_session else ordinary_prelude
+
+
+def run(arguments):
+    os.execv(vendor, [vendor, *arguments])
+
+
+def split_options(arguments):
+    prefix = []
+    tail = list(arguments)
+    while tail and tail[0].startswith("--ego-server-name"):
+        option = tail.pop(0)
+        prefix.append(option)
+        if option == "--ego-server-name" and tail:
+            prefix.append(tail.pop(0))
+    return prefix, tail
+
+
+def protected_source(source):
+    if source.startswith("#!"):
+        first, _, rest = source.partition("\n")
+        return first + "\n" + prelude + rest
+    return prelude + source
+
+
+common, tail = split_options(args)
+if tail in (["skill"], ["--help"], ["--version"], ["nodejs", "--help"]):
+    run(args)
+if not tail or tail[0] != "nodejs":
+    raise SystemExit("此入口仅支持 nodejs、skill、--help、--version。")
+opts = tail[1:]
+before_source = []
+sources = []
+i = 0
+while i < len(opts):
+    opt = opts[i]
+    if opt in ("--help", "-h"):
+        run(args)
+    if opt == "--sdk-path" or opt.startswith("--sdk-path="):
+        raise SystemExit("Ego 的自定义 SDK 会在住宅保护生效前加载。受保护入口仅支持 Ego 原厂 SDK。")
+    if opt in ("--session", "--timeout-ms"):
+        if i + 1 == len(opts):
+            raise SystemExit("Ego CLI requires a value for " + opt)
+        before_source.extend(opts[i:i+2])
+        i += 2
+        continue
+    if opt.startswith(("--session=", "--timeout-ms=")):
+        before_source.append(opt)
+    elif opt in ("-e", "--eval"):
+        if i + 1 == len(opts):
+            raise SystemExit("Ego CLI requires JavaScript after " + opt)
+        i += 1
+        sources.append(i)
+    elif opt.startswith("--eval="):
+        raise SystemExit("Use --eval followed by the JavaScript as a separate argument.")
+    elif opt.startswith("-"):
+        raise SystemExit("Unsupported Ego nodejs option: " + opt)
+    else:
+        sources.append(i)
+    i += 1
+if len(sources) > 1:
+    raise SystemExit("Ego 的受保护入口每次只接收一段脚本。")
+if sources:
+    index = sources[0]
+    opts[index] = protected_source(opts[index])
+    run([*common, "nodejs", *opts])
+
+if not sys.stdin.isatty():
+    # Forward via a pipe instead of argv to preserve large scripts.
+    source = protected_source(sys.stdin.buffer.read().decode("utf-8"))
+    result = subprocess.run([vendor, *args], input=source.encode("utf-8"))
+    sys.exit(result.returncode if result.returncode >= 0 else 128-result.returncode)
+
+# The vendor's named sessions support piped cells, but cannot attach a native REPL.
+# Use the same vendor session for each interactive cell, including after Ctrl+C.
+try:
+    import readline  # standard line editing and in-memory history
+except ImportError:
+    pass
+owned = not has_session
+if owned:
+    before_source += ["--session", "residential-" + uuid.uuid4().hex]
+session = [vendor, *common, "nodejs", *before_source]
+print("Ego 住宅 REPL。输入 .exit 退出，.cell / .end 输入多行。", flush=True)
+lines = None
+try:
+    while True:
+        try:
+            line = input("repl> " if lines is None else "... ")
+            if line == ".exit":
+                break
+            if line == ".cancel":
+                lines = None
+                continue
+            if lines is None and line == ".cell":
+                lines = []
+                continue
+            if lines is not None:
+                if line != ".end":
+                    lines.append(line)
+                    continue
+                line = "\n".join(lines)
+                lines = None
+            if line.strip():
+                subprocess.run(session, input=(session_prelude + line).encode("utf-8"))
+        except KeyboardInterrupt:
+            lines = None
+            print()
+except EOFError:
+    print()
+finally:
+    if owned:
+        try:
+            subprocess.run([*session, "-e", "process.exit(0)"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+        except subprocess.TimeoutExpired:
+            pass
